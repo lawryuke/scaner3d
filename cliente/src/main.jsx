@@ -190,6 +190,11 @@ function App() {
   // Al terminar se puede alternar entre la malla y la nube de puntos.
   const [shown, setShown] = useState("malla.glb");
   const fileInput = useRef();
+  // Modelo .glb abierto desde el disco (no se sube al servidor), p. ej. el
+  // resultado de scripts/procesar.sh.
+  const [local, setLocal] = useState(null);
+  const modelInput = useRef();
+  useEffect(() => () => local && URL.revokeObjectURL(local.url), [local]);
   const report = (e) => setErr(e.message || String(e));
   const refreshHistory = () => api("/jobs").then(setHistory).catch(report);
   useEffect(() => {
@@ -278,6 +283,7 @@ function App() {
     setFile(f);
   }
   function choose(j) {
+    setLocal(null);
     setJob(j);
     setShown("malla.glb");
     setDemo(false);
@@ -355,7 +361,7 @@ function App() {
   };
   const artifact = (name) =>
     "/jobs/" + id + "/artifacts/" + name + "?attempt=" + job.attempt;
-  const showCapture = !demo && (!job || stage === "uploading");
+  const showCapture = !demo && !local && (!job || stage === "uploading");
   return (
     <div className="shell">
       <header>
@@ -374,6 +380,26 @@ function App() {
           >
             ＋ Nueva captura
           </button>
+          <button
+            className="new"
+            disabled={working}
+            onClick={() => modelInput.current.click()}
+          >
+            Abrir modelo 3D
+          </button>
+          <input
+            ref={modelInput}
+            type="file"
+            accept=".glb"
+            hidden
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              e.target.value = "";
+              if (!f) return;
+              choose(null);
+              setLocal({ url: URL.createObjectURL(f), name: f.name });
+            }}
+          />
           {history.map((x) => (
             <button
               className={"entry " + (id === x.id ? "selected" : "")}
@@ -404,11 +430,13 @@ function App() {
         </aside>
         <article>
           <h1>
-            {demo
-              ? "Escena de ejemplo"
-              : showCapture
-                ? "Capturar un objeto"
-                : titles[stage]}
+            {local
+              ? "Modelo 3D · " + local.name
+              : demo
+                ? "Escena de ejemplo"
+                : showCapture
+                  ? "Capturar un objeto"
+                  : titles[stage]}
           </h1>
           {err && (
             <p className="error" role="alert">
@@ -508,6 +536,15 @@ function App() {
                   <p>1080p a 30 fps. Hasta 150 s y 512 MiB.</p>
                 </div>
               </div>
+            </>
+          )}
+          {local && (
+            <>
+              <Viewer key={local.url} url={local.url} />
+              <p>
+                Archivo local: se muestra en el navegador y no se sube al
+                servidor.
+              </p>
             </>
           )}
           {demo && (

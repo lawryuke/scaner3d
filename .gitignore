@@ -7,3 +7,5 @@ __pycache__/
 cliente/node_modules/
 cliente/dist/
 ejemplo/
+resultados/
+visor/visor

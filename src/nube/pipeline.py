@@ -103,7 +103,7 @@ def reconstruir(rutas: RutasTrabajo, config: Config, intento: int) -> None:
     segundos_nube = time.monotonic() - inicio
     if len(xyz) < 100:
         raise RuntimeError("La nube densa quedó casi vacía. Revisa las máscaras y la caja.")
-    guardar_ply(salida / "nube.ply", xyz, rgb)
+    guardar_ply(salida / "nube.ply", xyz, rgb, transformacion=orientacion)
     guardar_glb(salida / "nube.glb", xyz, rgb, orientacion)
     emitir("meshing", preview="nube.glb", points=len(xyz), progress=85)
 
@@ -118,7 +118,7 @@ def reconstruir(rutas: RutasTrabajo, config: Config, intento: int) -> None:
         raise RuntimeError("No se pudo formar la malla. Revisa las máscaras y la caja.")
 
     emitir("publishing", progress=95)
-    guardar_ply(salida / "malla.ply", malla.vertices, malla.colores, malla.caras)
+    guardar_ply(salida / "malla.ply", malla.vertices, malla.colores, malla.caras, orientacion)
     guardar_glb(salida / "malla.glb", malla.vertices, malla.colores, orientacion, malla.caras, malla.normales)
     pico = max(resource.getrusage(r).ru_maxrss for r in (resource.RUSAGE_SELF, resource.RUSAGE_CHILDREN))
     emitir("done", preview="malla.glb", points=len(xyz), triangles=len(malla.caras), progress=100,

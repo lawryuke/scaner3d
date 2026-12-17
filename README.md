@@ -75,7 +75,8 @@ nube_puntos/
 │   ├── geometria.py, config.py, trabajo.py, eventos.py, exportar.py, ...
 │   └── servidor/                    API HTTP (Flask): almacen.py, cola.py, app.py
 ├── cliente/                         cliente web React (de ProbeSDF)
-├── scripts/                         compilar, iniciar y generar la figura del README
+├── scripts/                         compilar, iniciar, procesar.sh y figura del README
+├── visor/                           visor OpenGL de escritorio (GLUT)
 ├── docs/API.md                      referencia de la API
 └── tests/                           pruebas (pytest)
 ```
@@ -123,6 +124,36 @@ La arquitectura CUDA se detecta sola (`native`). Para compilar para otra GPU: `-
 5. Alterna entre **Ver malla** y **Ver nube de puntos**, y descarga `malla.ply`, `malla.glb`, `nube.ply` o `nube.glb` (MeshLab, CloudCompare, Blender, Open3D).
 
 Para usar el celular en la misma red Wi-Fi, inicia el cliente con `NUBE_CLIENTE_HOST=0.0.0.0 ./scripts/iniciar-cliente.sh` y abre `http://<IP-del-PC>:5173` en el teléfono. La API puede seguir escuchando solo en `127.0.0.1`, porque el cliente le reenvía las peticiones. Si la API corre en otro equipo: `NUBE_API_URL=http://<ip>:8080 ./scripts/iniciar-cliente.sh`.
+
+### Con el servidor desde la terminal
+
+```bash
+./scripts/iniciar-servidor.sh                      # terminal 1
+./scripts/procesar.sh ejemplo/torito.mp4           # terminal 2 -> resultados/torito/
+```
+
+`procesar.sh` usa la API: sube el video, muestra el avance, acepta las máscaras automáticas y descarga `malla.glb`, `malla.ply`, `nube.glb` y `nube.ply`. Para verlos, abre el cliente web y pulsa **Abrir modelo 3D** con un `.glb`: el archivo se muestra en el navegador y no se sube al servidor.
+
+### Visor OpenGL de escritorio
+
+`visor/visor.cpp` (C++ con GLUT) abre las mallas y nubes PLY del pipeline con su color, y también archivos OBJ:
+
+```bash
+make -C visor                                   # requiere freeglut3-dev
+./visor/visor ejemplo/torito/intentos/1/malla.ply
+./visor/visor resultados/torito/nube.ply
+```
+
+| Tecla | Acción |
+|---|---|
+| Ratón (arrastrar) / flechas | Rotar |
+| Rueda o `+` / `-` | Acercar / alejar |
+| `P` / `W` / `F` | Puntos / alambre / sólido |
+| `C` | Color del modelo o gris |
+| `[` / `]` | Tamaño de punto |
+| `R` / `Esc` | Reiniciar vista / salir |
+
+El pipeline anota en la cabecera del PLY la orientación del objeto (comentario `nube_orientacion`); el visor la usa para mostrarlo centrado y derecho. `--captura imagen.ppm` dibuja una vez, guarda la imagen y sale.
 
 ### Sin navegador (línea de comandos)
 

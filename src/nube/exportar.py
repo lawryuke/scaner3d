@@ -34,17 +34,29 @@ _VERTICE = np.dtype([("p", "<f4", 3), ("c", "u1", 3)])
 _CARA = np.dtype([("n", "u1"), ("i", "<i4", 3)])  # lista de 3 índices por triángulo
 
 
-def guardar_ply(ruta: Path, xyz: np.ndarray, rgb: np.ndarray, caras: np.ndarray | None = None) -> None:
+# Comentario de la cabecera PLY con la matriz 4x4 (por filas) que orienta el modelo.
+COMENTARIO_ORIENTACION = "nube_orientacion"
+
+
+def guardar_ply(ruta: Path, xyz: np.ndarray, rgb: np.ndarray, caras: np.ndarray | None = None,
+                transformacion: np.ndarray | None = None) -> None:
     """Guarda una nube (o una malla, si se pasan ``caras``) como PLY binario.
 
     Vértices: x, y, z (float) y red, green, blue (uchar).
     Caras: lista de 3 índices (int) por triángulo.
+    ``transformacion`` (4x4) no cambia las coordenadas: se anota como comentario
+    ``nube_orientacion`` para que un visor (p. ej. visor/visor.cpp) muestre el
+    modelo centrado y con la vertical hacia arriba. Otros programas lo ignoran.
     """
     xyz, rgb = _validar(xyz, rgb)
     caras = np.zeros((0, 3), np.int32) if caras is None else np.asarray(caras, np.int32).reshape(-1, 3)
+    comentario = ""
+    if transformacion is not None:
+        valores = " ".join(f"{x:.9g}" for x in np.asarray(transformacion, np.float64).reshape(-1))
+        comentario = f"comment {COMENTARIO_ORIENTACION} {valores}\n"
     cabecera = (
-        "ply\nformat binary_little_endian 1.0\n"
-        f"element vertex {len(xyz)}\n"
+        "ply\nformat binary_little_endian 1.0\n" + comentario
+        + f"element vertex {len(xyz)}\n"
         "property float x\nproperty float y\nproperty float z\n"
         "property uchar red\nproperty uchar green\nproperty uchar blue\n"
         + (f"element face {len(caras)}\nproperty list uchar int vertex_indices\n" if len(caras) else "")

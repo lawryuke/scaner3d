@@ -21,9 +21,11 @@ def test_ply_ida_y_vuelta(tmp_path):
 def test_ply_malla(tmp_path):
     xyz = np.eye(3, dtype=np.float32)
     caras = np.array([[0, 1, 2]], np.int32)
-    guardar_ply(tmp_path / "m.ply", xyz, np.zeros((3, 3), np.uint8), caras)
-    _, _, leidas = leer_ply(tmp_path / "m.ply")
-    assert np.array_equal(leidas, caras)
+    T = np.arange(16.0).reshape(4, 4)
+    guardar_ply(tmp_path / "m.ply", xyz, np.zeros((3, 3), np.uint8), caras, T)
+    leido, _, leidas = leer_ply(tmp_path / "m.ply")
+    assert np.array_equal(leidas, caras) and np.array_equal(leido, xyz)
+    assert b"comment nube_orientacion 0 1 2 3 4" in (tmp_path / "m.ply").read_bytes()
 
 
 def test_glb_malla(tmp_path):
