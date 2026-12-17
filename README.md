@@ -6,6 +6,31 @@ Graba un video alrededor de un objeto (o súbelo desde el PC) y obtén una **nub
 - **C++ / CUDA**: el procesamiento pesado (estéreo multivista, filtrado, submuestreo, fusión TSDF y extracción de la malla) en `nucleo/`, con una versión CPU equivalente.
 - **Cliente web**: copiado de la parte *client* de ProbeSDF (`capture/web`) y adaptado a nubes de puntos y mallas (`cliente/`).
 
+## Ejemplo: torito de cerámica
+
+![Torito: foto, nube densa, malla y malla con color desde la misma cámara](docs/img/torito.jpg)
+
+*Video de teléfono de 24 s a 1080p, sin revisar las máscaras. En cada fila: un fotograma y la nube y la malla vistas desde la misma cámara calibrada. Las letras sueltas alrededor del toro son el papel de la mesa, que la máscara automática no separó del objeto. Los huecos aparecen donde ninguna cámara midió profundidad, como las zonas blancas sin textura.*
+
+| Etapa | Resultado | Tiempo |
+|---|---|---|
+| Vistas | 47 fotogramas nítidos de 24 s de video | ~5 s |
+| Calibración (COLMAP) | 47 de 47 cámaras registradas, error de reproyección 0,56 px | ~45 s |
+| Máscaras (GrabCut) | 47 máscaras automáticas | ~15 s |
+| Nube densa (CUDA) | 398 330 puntos | 6,7 s |
+| Malla (CUDA) | 155 378 triángulos | 0,2 s |
+
+Medido con una RTX 4060. Para repetirlo con tu propio video:
+
+```bash
+mkdir -p ejemplo/mi_objeto && cp mi_video.mp4 ejemplo/mi_objeto/video
+.venv/bin/python -m nube.pipeline ejemplo/mi_objeto preparar
+.venv/bin/python -m nube.pipeline ejemplo/mi_objeto nube
+.venv/bin/python scripts/figura_readme.py ejemplo/mi_objeto figura.jpg --vistas 0 20 35
+```
+
+La carpeta `ejemplo/` no se sube a git (videos y resultados pesan decenas de MB).
+
 ## Cómo funciona
 
 ```
@@ -27,8 +52,6 @@ video ──► fotogramas nítidos ──► COLMAP (poses + nube dispersa) ─
 | 9. Malla | `nucleo/` (`extraer_superficie`) + `mallado.py` | **Surface Nets**: un vértice en cada celda donde la TSDF cambia de signo y un cuadrilátero por cada arista cruzada. Es la variante dual de Marching Cubes: sin tablas de casos, con mallas cerradas y orientadas. Después se quitan las piezas sueltas y se calculan las normales. |
 
 La malla usa los mismos mapas que la nube, pero con un filtro de consistencia más amplio: la TSDF promedia el ruido, pero necesita mapas casi completos. Con el filtro estricto de la nube solo quedaba ~25 % de los píxeles y la malla salía llena de huecos.
-
-En la prueba con un video de teléfono (47 vistas, RTX 4060): calibración con COLMAP ~45 s, nube densa ~5 s (277 000 puntos) y malla ~0,3 s (130 000 triángulos).
 
 ## Estructura
 
@@ -52,7 +75,7 @@ nube_puntos/
 │   ├── geometria.py, config.py, trabajo.py, eventos.py, exportar.py, ...
 │   └── servidor/                    API HTTP (Flask): almacen.py, cola.py, app.py
 ├── cliente/                         cliente web React (de ProbeSDF)
-├── scripts/                         compilar e iniciar
+├── scripts/                         compilar, iniciar y generar la figura del README
 ├── docs/API.md                      referencia de la API
 └── tests/                           pruebas (pytest)
 ```
